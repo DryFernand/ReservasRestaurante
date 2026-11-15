@@ -5,8 +5,7 @@ using System.Linq;
 
 namespace ReservasRestaurante
 {
-    // Tarea 2: estructura base. Datos en memoria usando diccionarios y listas
-    // individuales (sin clases de modelo todavia; esas llegan en la Tarea 4).
+    // Tarea 2: estructura base.
     internal class Program
     {
         // ===== MESAS (clave = numero de mesa) =====
