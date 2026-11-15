@@ -22,11 +22,11 @@ namespace ReservasRestaurante
         static List<int> reservaMesa = new List<int>();
         static List<DateTime> reservaFecha = new List<DateTime>();
         static List<int> reservaPersonas = new List<int>();
-        static List<string> reservaEstado = new List<string>(); // "Activa" o "Cancelada"
+        static List<string> reservaEstado = new List<string>(); 
         static int siguienteIdReserva = 1;
 
         const string FormatoFecha = "dd/MM/yyyy HH:mm";
-        const int DuracionReservaHoras = 2; // una mesa queda ocupada 2 horas por reserva
+        const int DuracionReservaHoras = 2; 
         const string Activa = "Activa";
         const string Cancelada = "Cancelada";
 
