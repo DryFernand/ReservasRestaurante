@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using MySqlConnector;
 using ReservasRestaurante.Modelos;
 using ReservasRestaurante.Servicios;
 
@@ -82,6 +83,10 @@ namespace ReservasRestaurante.Interfaz
             catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)
             {
                 Consola.Error(ex.Message);
+            }
+            catch (MySqlException ex)
+            {
+                Consola.Error("Error de base de datos: " + ex.Message);
             }
             catch (Exception ex)
             {

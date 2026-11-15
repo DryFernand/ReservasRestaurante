@@ -13,7 +13,7 @@ namespace ReservasRestaurante.Modelos
         public const string FormatoFecha = "dd/MM/yyyy HH:mm";
         public const int DuracionHoras = 2;
 
-        public int Id { get; }
+        public int Id { get; internal set; }
         public Cliente Cliente { get; }
         public Mesa Mesa { get; private set; }
         public DateTime Fecha { get; private set; }
@@ -25,12 +25,21 @@ namespace ReservasRestaurante.Modelos
             get { return Estado == EstadoReserva.Activa; }
         }
 
-        public Reserva(int id, Cliente cliente, Mesa mesa, DateTime fecha, int personas)
+        public Reserva(Cliente cliente, Mesa mesa, DateTime fecha, int personas)
         {
-            Id = id;
             Cliente = cliente ?? throw new ArgumentException("La reserva necesita un cliente.");
             Estado = EstadoReserva.Activa;
             Reprogramar(mesa, fecha, personas);
+        }
+
+        public Reserva(int id, Cliente cliente, Mesa mesa, DateTime fecha, int personas, EstadoReserva estado)
+        {
+            Id = id;
+            Cliente = cliente;
+            Mesa = mesa;
+            Fecha = fecha;
+            Personas = personas;
+            Estado = estado;
         }
 
         public void Reprogramar(Mesa mesa, DateTime fecha, int personas)
@@ -58,7 +67,7 @@ namespace ReservasRestaurante.Modelos
 
         public bool OcupaMesa(Mesa mesa, DateTime fecha)
         {
-            return EstaActiva && Mesa == mesa && Math.Abs((Fecha - fecha).TotalHours) < DuracionHoras;
+            return EstaActiva && Mesa.Numero == mesa.Numero &&Math.Abs((Fecha - fecha).TotalHours) < DuracionHoras;
         }
 
         public override string ToString()

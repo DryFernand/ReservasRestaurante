@@ -1,78 +1,86 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ReservasRestaurante.Datos;
 using ReservasRestaurante.Modelos;
 
 namespace ReservasRestaurante.Servicios
 {
     public class Restaurante
     {
-        private readonly List<Mesa> mesas = new List<Mesa>();
-        private readonly List<Cliente> clientes = new List<Cliente>();
-        private readonly List<Reserva> reservas = new List<Reserva>();
-        private int siguienteIdReserva = 1;
+        private readonly MesaRepositorio mesas;
+        private readonly ClienteRepositorio clientes;
+        private readonly ReservaRepositorio reservas;
+
+        public Restaurante(ConexionBD bd)
+        {
+            mesas = new MesaRepositorio(bd);
+            clientes = new ClienteRepositorio(bd);
+            reservas = new ReservaRepositorio(bd);
+        }
 
         public int CantidadMesas
         {
-            get { return mesas.Count; }
+            get { return mesas.Contar(); }
         }
 
         public int CantidadClientes
         {
-            get { return clientes.Count; }
+            get { return clientes.Contar(); }
         }
 
         public Mesa BuscarMesa(int numero)
         {
-            return mesas.FirstOrDefault(m => m.Numero == numero);
+            return mesas.ObtenerPorNumero(numero);
         }
 
         public List<Mesa> BuscarMesas(Func<Mesa, bool> criterio)
         {
-            return mesas.Where(criterio).OrderBy(m => m.Numero).ToList();
+            return mesas.ObtenerTodas().Where(criterio).ToList();
         }
 
         public void AgregarMesa(Mesa mesa)
         {
             if (BuscarMesa(mesa.Numero) != null)
                 throw new InvalidOperationException("Ya existe una mesa con ese número.");
-            mesas.Add(mesa);
+            mesas.Insertar(mesa);
         }
 
         public void ModificarMesa(int numero, int capacidad, string ubicacion)
         {
             Mesa mesa = ObtenerMesa(numero);
-            Reserva conflicto = reservas.FirstOrDefault(r => r.EstaActiva && r.Mesa == mesa && r.Personas > capacidad);
+            Reserva conflicto = ReservasActivas().FirstOrDefault(r => r.Mesa.Numero == numero && r.Personas > capacidad);
             if (conflicto != null)
                 throw new InvalidOperationException($"La reserva #{conflicto.Id} tiene {conflicto.Personas} personas. Capacidad no válida.");
 
             mesa.Ubicacion = ubicacion;
             mesa.Capacidad = capacidad;
+            mesas.Actualizar(mesa);
         }
 
         public void EliminarMesa(int numero)
         {
-            Mesa mesa = ObtenerMesa(numero);
-            if (reservas.Any(r => r.EstaActiva && r.Mesa == mesa))
+            ObtenerMesa(numero);
+            if (ReservasActivas().Any(r => r.Mesa.Numero == numero))
                 throw new InvalidOperationException("La mesa tiene reservas activas. Cancélelas primero.");
-            mesas.Remove(mesa);
+            mesas.Eliminar(numero);
         }
 
         public Cliente BuscarCliente(string cedula)
         {
-            return clientes.FirstOrDefault(c => c.Cedula == cedula);
+            return clientes.ObtenerPorCedula(cedula);
         }
 
         public List<Cliente> BuscarClientes(Func<Cliente, bool> criterio)
         {
-            return clientes.Where(criterio).OrderBy(c => c.Nombre).ToList();
+            return clientes.ObtenerTodos().Where(criterio).ToList();
         }
 
         public void AgregarCliente(Cliente cliente)
         {
             if (BuscarCliente(cliente.Cedula) != null)
                 throw new InvalidOperationException("Ya existe un cliente con esa cédula.");
-            clientes.Add(cliente);
+            clientes.Insertar(cliente);
         }
 
         public void ModificarCliente(string cedula, string nombre, string telefono)
@@ -80,24 +88,25 @@ namespace ReservasRestaurante.Servicios
             Cliente cliente = ObtenerCliente(cedula);
             cliente.Nombre = nombre;
             cliente.Telefono = telefono;
+            clientes.Actualizar(cliente);
         }
 
         public void EliminarCliente(string cedula)
         {
-            Cliente cliente = ObtenerCliente(cedula);
-            if (reservas.Any(r => r.EstaActiva && r.Cliente == cliente))
+            ObtenerCliente(cedula);
+            if (ReservasActivas().Any(r => r.Cliente.Cedula == cedula))
                 throw new InvalidOperationException("El cliente tiene reservas activas. Cancélelas primero.");
-            clientes.Remove(cliente);
+            clientes.Eliminar(cedula);
         }
 
         public Reserva BuscarReserva(int id)
         {
-            return reservas.FirstOrDefault(r => r.Id == id);
+            return reservas.ObtenerPorId(id);
         }
 
         public List<Reserva> BuscarReservas(Func<Reserva, bool> criterio)
         {
-            return reservas.Where(criterio).OrderBy(r => r.Fecha).ToList();
+            return reservas.ObtenerTodas().Where(criterio).ToList();
         }
 
         public Reserva CrearReserva(string cedula, int numeroMesa, DateTime fecha, int personas)
@@ -106,9 +115,8 @@ namespace ReservasRestaurante.Servicios
             Mesa mesa = ObtenerMesa(numeroMesa);
             ValidarDisponibilidad(mesa, fecha, personas, null);
 
-            Reserva reserva = new Reserva(siguienteIdReserva, cliente, mesa, fecha, personas);
-            reservas.Add(reserva);
-            siguienteIdReserva++;
+            Reserva reserva = new Reserva(cliente, mesa, fecha, personas);
+            reservas.Insertar(reserva);
             return reserva;
         }
 
@@ -118,26 +126,42 @@ namespace ReservasRestaurante.Servicios
             Mesa mesa = ObtenerMesa(numeroMesa);
             ValidarDisponibilidad(mesa, fecha, personas, reserva);
             reserva.Reprogramar(mesa, fecha, personas);
+            reservas.Actualizar(reserva);
         }
 
         public void CancelarReserva(int id)
         {
-            ObtenerReserva(id).Cancelar();
+            Reserva reserva = ObtenerReserva(id);
+            reserva.Cancelar();
+            reservas.Actualizar(reserva);
         }
 
         public void EliminarReserva(int id)
         {
-            reservas.Remove(ObtenerReserva(id));
+            ObtenerReserva(id);
+            reservas.Eliminar(id);
         }
 
         public bool MesaDisponible(Mesa mesa, DateTime fecha, int personas, Reserva ignorar)
         {
-            return mesa.Capacidad >= personas && !reservas.Any(r => r != ignorar && r.OcupaMesa(mesa, fecha));
+            return EstaLibre(mesa, fecha, personas, ignorar, ReservasActivas());
         }
 
         public List<Mesa> MesasDisponibles(DateTime fecha, int personas, Reserva ignorar)
         {
-            return BuscarMesas(m => MesaDisponible(m, fecha, personas, ignorar));
+            List<Reserva> activas = ReservasActivas();
+            return mesas.ObtenerTodas().Where(m => EstaLibre(m, fecha, personas, ignorar, activas)).ToList();
+        }
+
+        private static bool EstaLibre(Mesa mesa, DateTime fecha, int personas, Reserva ignorar, List<Reserva> activas)
+        {
+            return mesa.Capacidad >= personas &&
+                   !activas.Any(r => (ignorar == null || r.Id != ignorar.Id) && r.OcupaMesa(mesa, fecha));
+        }
+
+        private List<Reserva> ReservasActivas()
+        {
+            return reservas.ObtenerTodas().Where(r => r.EstaActiva).ToList();
         }
 
         private void ValidarDisponibilidad(Mesa mesa, DateTime fecha, int personas, Reserva ignorar)
@@ -159,20 +183,6 @@ namespace ReservasRestaurante.Servicios
         private Reserva ObtenerReserva(int id)
         {
             return BuscarReserva(id) ?? throw new InvalidOperationException("No existe esa reserva.");
-        }
-
-        public void CargarDatosEjemplo()
-        {
-            AgregarMesa(new Mesa(1, 2, "Terraza"));
-            AgregarMesa(new Mesa(2, 4, "Salón"));
-            AgregarMesa(new Mesa(3, 4, "Salón"));
-            AgregarMesa(new Mesa(4, 6, "Salón"));
-            AgregarMesa(new Mesa(5, 8, "Privado"));
-
-            AgregarCliente(new Cliente("00112345678", "Ana Pérez", "8095551234"));
-            AgregarCliente(new Cliente("40298765432", "Luis Gómez", "8295554321"));
-
-            CrearReserva("00112345678", 2, DateTime.Today.AddDays(1).AddHours(20), 3);
         }
     }
 }
