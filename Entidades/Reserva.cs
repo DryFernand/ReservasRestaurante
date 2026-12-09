@@ -1,14 +1,16 @@
 using System;
+using System.Text.Json.Serialization;
 
-namespace ReservasRestaurante.Modelos
+namespace ReservasRestaurante.Entidades
 {
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum EstadoReserva
     {
         Activa,
         Cancelada
     }
 
-    public class Reserva
+    public class Reserva : Entidad
     {
         public const string FormatoFecha = "dd/MM/yyyy HH:mm";
         public const int DuracionHoras = 2;
@@ -32,6 +34,7 @@ namespace ReservasRestaurante.Modelos
             Reprogramar(mesa, fecha, personas);
         }
 
+        [JsonConstructor]
         public Reserva(int id, Cliente cliente, Mesa mesa, DateTime fecha, int personas, EstadoReserva estado)
         {
             Id = id;
@@ -65,15 +68,14 @@ namespace ReservasRestaurante.Modelos
             Estado = EstadoReserva.Cancelada;
         }
 
-        public bool OcupaMesa(Mesa mesa, DateTime fecha)
+        public override string Clave
         {
-            return EstaActiva && Mesa.Numero == mesa.Numero &&Math.Abs((Fecha - fecha).TotalHours) < DuracionHoras;
+            get { return Id.ToString(); }
         }
 
-        public override string ToString()
+        public override string Descripcion()
         {
-            return $"{Id,-5}{Fecha.ToString(FormatoFecha),-18}{Mesa.Numero,-6}{Personas,-7}{Estado,-11}" +
-                   $"{Cliente.Nombre} ({Cliente.Cedula})";
+            return $"Reserva #{Id} · {Fecha.ToString(FormatoFecha)} · Mesa {Mesa.Numero} · {Cliente.Nombre}";
         }
     }
 }

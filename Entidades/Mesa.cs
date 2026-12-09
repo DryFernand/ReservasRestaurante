@@ -1,8 +1,8 @@
 using System;
 
-namespace ReservasRestaurante.Modelos
+namespace ReservasRestaurante.Entidades
 {
-    public class Mesa
+    public class Mesa : Entidad
     {
         public const int CapacidadMaxima = 20;
 
@@ -25,12 +25,7 @@ namespace ReservasRestaurante.Modelos
         public string Ubicacion
         {
             get { return ubicacion; }
-            set
-            {
-                if (string.IsNullOrWhiteSpace(value))
-                    throw new ArgumentException("La ubicación no puede estar vacía.");
-                ubicacion = value.Trim();
-            }
+            set { ubicacion = Requerido(value, "La ubicación"); }
         }
 
         public Mesa(int numero, int capacidad, string ubicacion)
@@ -42,9 +37,14 @@ namespace ReservasRestaurante.Modelos
             Ubicacion = ubicacion;
         }
 
-        public override string ToString()
+        public override string Clave
         {
-            return $"{Numero,-6}{Capacidad,-11}{Ubicacion}";
+            get { return Numero.ToString(); }
+        }
+
+        public override string Descripcion()
+        {
+            return $"Mesa {Numero} · {Capacidad} personas · {Ubicacion}";
         }
     }
 }

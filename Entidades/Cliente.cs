@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
 
-namespace ReservasRestaurante.Modelos
+namespace ReservasRestaurante.Entidades
 {
-    public class Cliente
+    public class Cliente : Entidad
     {
         public const int LargoCedula = 11;
         public const int LargoTelefono = 10;
@@ -16,12 +16,7 @@ namespace ReservasRestaurante.Modelos
         public string Nombre
         {
             get { return nombre; }
-            set
-            {
-                if (string.IsNullOrWhiteSpace(value))
-                    throw new ArgumentException("El nombre no puede estar vacío.");
-                nombre = value.Trim();
-            }
+            set { nombre = Requerido(value, "El nombre"); }
         }
 
         public string Telefono
@@ -49,9 +44,14 @@ namespace ReservasRestaurante.Modelos
             return texto != null && texto.Length == largo && texto.All(char.IsDigit);
         }
 
-        public override string ToString()
+        public override string Clave
         {
-            return $"{Cedula,-13}{Telefono,-12}{Nombre}";
+            get { return Cedula; }
+        }
+
+        public override string Descripcion()
+        {
+            return $"{Nombre} ({Cedula})";
         }
     }
 }

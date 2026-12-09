@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS reservas (
     estado    ENUM('Activa', 'Cancelada') NOT NULL DEFAULT 'Activa',
     CONSTRAINT fk_reserva_cliente FOREIGN KEY (cedula) REFERENCES clientes (cedula) ON DELETE CASCADE,
     CONSTRAINT fk_reserva_mesa    FOREIGN KEY (mesa)   REFERENCES mesas (numero)    ON DELETE CASCADE,
-    INDEX ix_reserva_mesa_fecha (mesa, fecha)
+    INDEX ix_reserva_mesa_fecha (mesa, fecha),
+    INDEX ix_reserva_estado_fecha (estado, fecha)
 );
 
 INSERT IGNORE INTO mesas (numero, capacidad, ubicacion) VALUES
